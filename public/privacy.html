@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F5F6F8" />
+    <title>プライバシーポリシー · Motteinai</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --ink: #0b0b0f;
+        --ink-2: rgb(11 11 15 / 0.58);
+        --line: rgb(11 11 15 / 0.08);
+        --bg: #f5f6f8;
+        --card: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+        line-height: 1.75;
+        font-size: 15px;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top, 0px) + 28px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px);
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .back img {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -0.01em;
+        margin: 22px 0 4px;
+      }
+      .date {
+        color: var(--ink-2);
+        font-size: 13px;
+        margin: 0 0 20px;
+      }
+      section {
+        background: var(--card);
+        border-radius: 22px;
+        padding: 18px 18px 6px;
+        margin: 0 0 12px;
+        box-shadow: 0 1px 0 var(--line);
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+      p,
+      ul {
+        margin: 0 0 12px;
+      }
+      ul {
+        padding-left: 1.2em;
+      }
+      li + li {
+        margin-top: 4px;
+      }
+      a {
+        color: #2f6fe4;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0 0 12px;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 6px 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      th {
+        white-space: nowrap;
+        font-weight: 600;
+        width: 9em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/"><img src="/icons/icon-192.png" alt="" />Motteinai</a>
+      <h1>プライバシーポリシー</h1>
+      <p class="date">制定：2026年11月28日</p>
+
+      <section>
+        <h2>運営者</h2>
+        <p>
+          Motteinai（以下「本アプリ」）は、個人開発者 ttk1010 が運営しています。ソースコードは
+          <a href="https://github.com/ttk1010/motteinai">GitHub</a> で公開しています。
+        </p>
+      </section>
+
+      <section>
+        <h2>取得する情報</h2>
+        <table>
+          <tr>
+            <th>Google アカウント</th>
+            <td>メールアドレス、名前、プロフィール画像の URL、Google の利用者 ID。ログインのときに Google から受け取ります。</td>
+          </tr>
+          <tr>
+            <th>服の情報</th>
+            <td>登録した服の写真（元の写真と、背景を切り抜いた画像）、自動で付けたタグ、入力したブランドと価格。</td>
+          </tr>
+          <tr>
+            <th>記録</th>
+            <td>着た記録、買い物リストと気になるリスト（写真を含む場合があります）。</td>
+          </tr>
+          <tr>
+            <th>天気の地域</th>
+            <td>「現在地」を押したときだけ、端末の緯度・経度を取得します。</td>
+          </tr>
+          <tr>
+            <th>Cookie</th>
+            <td>ログイン状態を保つためだけに使います（有効期限は30日）。</td>
+          </tr>
+        </table>
+        <p>「買う前チェック」で撮った写真は、タグを付けるためにだけ使い、保存しません（気になるリストに追加した場合を除く）。</p>
+      </section>
+
+      <section>
+        <h2>使い道</h2>
+        <ul>
+          <li>クローゼットの管理、コーデの提案、買う前チェックなど、本アプリの機能を提供するためだけに使います。</li>
+          <li>広告、販売、第三者への提供には使いません。</li>
+          <li>アクセス解析ツールや広告のタグは入れていません。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>保存場所と、処理を任せている事業者</h2>
+        <table>
+          <tr>
+            <th>Cloudflare</th>
+            <td>
+              データと写真の保存（D1・R2）、背景の切り抜き（Images）、写真のタグ付け（Workers AI）を行います。
+              <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare のプライバシーポリシー</a>
+            </td>
+          </tr>
+          <tr>
+            <th>Google</th>
+            <td>
+              ログインに使います。
+              <a href="https://policies.google.com/privacy">Google のプライバシーポリシー</a>
+            </td>
+          </tr>
+          <tr>
+            <th>Open-Meteo</th>
+            <td>
+              天気予報の取得に使います。送るのは天気の地域の緯度・経度（小数第2位まで、約1km単位）だけで、利用者を特定する情報は送りません。
+            </td>
+          </tr>
+        </table>
+        <p>
+          商品ページの URL から取り込む機能を使った場合は、その URL のサイトに本アプリのサーバーからアクセスします。障害の調査のため、エラーの記録を短期間保存することがあります。
+        </p>
+      </section>
+
+      <section>
+        <h2>他の人からの見え方</h2>
+        <p>
+          登録した服や記録は、ログインした本人にだけ表示されます。他の利用者からは見えません。運営者は、障害の調査など運営に必要な場合を除いて、利用者のデータを見ません。
+        </p>
+      </section>
+
+      <section>
+        <h2>書き出しと削除</h2>
+        <ul>
+          <li>「自分」→「データを書き出す」で、登録した内容を JSON で書き出せます。</li>
+          <li>「自分」→「アカウントを削除」で、写真を含むすべてのデータがすぐに削除されます。</li>
+          <li>
+            データは、アカウントを削除するまで保存します。Google 側の連携は、Google アカウントの
+            <a href="https://myaccount.google.com/connections">サードパーティ製のアプリとサービス</a>
+            から解除できます。
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>お問い合わせ</h2>
+        <p>
+          <a href="https://github.com/ttk1010/motteinai/issues">GitHub の Issues</a>
+          で受け付けます。公開されるため、個人情報は書かないでください。
+        </p>
+      </section>
+
+      <section>
+        <h2>変更</h2>
+        <p>内容を変更するときは、このページを更新し、制定日の下に改定日を記載します。</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,3 @@
+-- R2 の無料枠（月10GB）を超えないよう、写真の大きさを記録して合計を数える
+ALTER TABLE items ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wants ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0;

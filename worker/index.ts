@@ -7,6 +7,18 @@ type App = { Bindings: Env } & AuthVars;
 const app = new Hono<App>();
 
 const MAX_IMAGE = 8 * 1024 * 1024;
+/** R2 の無料枠は月10GB。超えると課金されるので、余裕をみて 9GB で新しい写真の保存を止める（ADR 0002） */
+const STORAGE_LIMIT = 9 * 1024 ** 3;
+
+/** 全利用者の写真の合計（バイト）。R2 を一覧すると有料の操作になるので D1 の記録で数える */
+async function storageFull(db: D1Database, incoming: number) {
+  const r = await db
+    .prepare(
+      "SELECT (SELECT COALESCE(SUM(bytes), 0) FROM items) + (SELECT COALESCE(SUM(bytes), 0) FROM wants) AS used",
+    )
+    .first<{ used: number }>();
+  return (r?.used ?? 0) + incoming > STORAGE_LIMIT;
+}
 
 app.route("/auth", authRoutes);
 
@@ -115,14 +127,14 @@ async function processItem(
     given ? Promise.resolve(given) : tagImage(env, bytes, mime, color),
   ]);
   let cutoutKey: string | null = null;
-  if (cutout) {
+  if (cutout && !(await storageFull(env.DB, cutout.byteLength))) {
     cutoutKey = `${userId}/${id}/cutout.png`;
     await env.BUCKET.put(cutoutKey, cutout, { httpMetadata: { contentType: "image/png" } });
   }
   const t = tags ?? (color ? { color } : {});
   const status = given ? "ready" : "review";
-  const sets: string[] = ["status = ?", "cutout_key = ?"];
-  const vals: unknown[] = [status, cutoutKey];
+  const sets: string[] = ["status = ?", "cutout_key = ?", "bytes = bytes + ?"];
+  const vals: unknown[] = [status, cutoutKey, cutoutKey && cutout ? cutout.byteLength : 0];
   for (const [k, v] of Object.entries(t)) {
     sets.push(`${k} = ?`);
     vals.push(k === "seasons" ? JSON.stringify(v) : v);
@@ -233,15 +245,16 @@ api.get("/items", async (c) => {
 api.post("/items", async (c) => {
   const img = await readImage(c);
   if ("error" in img) return c.json({ error: img.error }, 400);
+  if (await storageFull(c.env.DB, img.bytes.byteLength)) return c.json({ error: "storage full" }, 507);
   const uid = c.get("userId");
   const id = crypto.randomUUID();
   const ext = img.mime === "image/png" ? "png" : img.mime === "image/webp" ? "webp" : "jpg";
   const imageKey = `${uid}/${id}/original.${ext}`;
   await c.env.BUCKET.put(imageKey, img.bytes, { httpMetadata: { contentType: img.mime } });
   await c.env.DB.prepare(
-    "INSERT INTO items (id, user_id, status, image_key, color) VALUES (?, ?, 'processing', ?, ?)",
+    "INSERT INTO items (id, user_id, status, image_key, color, bytes) VALUES (?, ?, 'processing', ?, ?, ?)",
   )
-    .bind(id, uid, imageKey, img.color ?? "#9A9A9A")
+    .bind(id, uid, imageKey, img.color ?? "#9A9A9A", img.bytes.byteLength)
     .run();
   // 重い処理は応答のあとに進める。ユーザーはすぐ次を撮れる
   c.executionCtx.waitUntil(
@@ -440,10 +453,13 @@ api.post("/wants", async (c) => {
   let tags: ItemTags | null;
   let label: string | null = null;
   let imageKey: string | null = null;
+  let bytes = 0;
   if (type.includes("multipart/form-data")) {
     const img = await readImage(c);
     if ("error" in img) return c.json({ error: img.error }, 400);
     if (!img.tags) return c.json({ error: "tags required" }, 400);
+    if (await storageFull(c.env.DB, img.bytes.byteLength)) return c.json({ error: "storage full" }, 507);
+    bytes = img.bytes.byteLength;
     kind = "check";
     tags = img.tags;
     imageKey = `${uid}/want-${id}/photo.jpg`;
@@ -456,9 +472,9 @@ api.post("/wants", async (c) => {
     label = String(b.label ?? "").slice(0, 60);
   }
   await c.env.DB.prepare(
-    "INSERT INTO wants (id, user_id, kind, image_key, tags, label) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO wants (id, user_id, kind, image_key, tags, label, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, uid, kind, imageKey, JSON.stringify(tags), label)
+    .bind(id, uid, kind, imageKey, JSON.stringify(tags), label, bytes)
     .run();
   return c.json({ id, kind, imageKey, tags, label, createdAt: new Date().toISOString() }, 201);
 });

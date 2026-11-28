@@ -89,6 +89,18 @@ AIや切り抜きが失敗しても、アイテムは「確認待ち」に入り
 
 画像は R2 に `<ユーザーID>/<アイテムID>/original.jpg` と `cutout.png` で保存し、`/api/images/*` でログイン中の本人にだけ返します。
 
+R2 は無料枠（月10GB）を超えると課金されるので、保存した写真の大きさを `items.bytes` と `wants.bytes` に記録します。全員の合計が 9GB を超える保存は `507 storage full` で断ります（[ADR 0002](adr/0002-free-tier-and-graceful-degradation.md)）。R2 の一覧は有料の操作になるので、合計は D1 で数えます。
+
+## 静的ファイル（`public/`）
+
+| パス | 内容 |
+|---|---|
+| `/privacy` | プライバシーポリシー（`privacy.html`。ログインなしで開ける。Google の同意画面に登録する） |
+| `/video/demo.mp4`・`poster.jpg` | 紹介動画。「自分 → 紹介」とログイン画面で再生する。MIT の対象外（README のクレジット） |
+| `/manifest.webmanifest`・`/sw.js` | PWA。サービスワーカーは画面の外枠と `/assets/*` だけをキャッシュする |
+
+紹介の QR コードは、ブラウザ内で `uqr` を使って `location.origin` から作ります。外部のサービスは使いません。
+
 ## 秘密の値
 
 | 値 | 置き場所 | Worker への渡し方 |

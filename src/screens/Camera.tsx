@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CountUp } from "../components/CountUp";
 import { Button, Glass } from "../components/Glass";
 import { toast } from "../components/Toast";
-import { importUrl, uploadItem } from "../lib/api";
+import { importUrl, isStorageFull, STORAGE_FULL_LABEL, uploadItem } from "../lib/api";
 import { useWardrobe } from "../lib/hooks";
 import { type Prepared, prepareImage, vibrate } from "../lib/image";
 import { useNav } from "../lib/nav";
@@ -82,7 +82,10 @@ export function CameraScreen({
     const run = () =>
       uploadItem(p.blob, p.color)
         .then(() => setTray((t) => t.map((x) => (x.id === id ? { ...x, state: "done" } : x))))
-        .catch(() => setTray((t) => t.map((x) => (x.id === id ? { ...x, state: "error" } : x))));
+        .catch((e) => {
+          if (isStorageFull(e)) toast(STORAGE_FULL_LABEL);
+          setTray((t) => t.map((x) => (x.id === id ? { ...x, state: "error" } : x)));
+        });
     const start = () => {
       active.current++;
       run().finally(() => {

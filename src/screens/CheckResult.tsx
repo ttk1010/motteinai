@@ -9,7 +9,7 @@ import { Sk } from "../components/Skeleton";
 import { ItemStrip, Section } from "../components/Strip";
 import { TagEditor } from "../components/TagEditor";
 import { toast } from "../components/Toast";
-import { analyzeImage, uploadItem, useAddWant, useMe } from "../lib/api";
+import { analyzeImage, isStorageFull, STORAGE_FULL_LABEL, uploadItem, useAddWant, useMe } from "../lib/api";
 import { useWardrobe } from "../lib/hooks";
 import type { Prepared } from "../lib/image";
 import { checkCandidate, SIMILAR_SAME, type Verdict } from "../shared/engine";
@@ -93,8 +93,8 @@ export function CheckResult({
       await uploadItem(candidate.blob, candidate.color, tags);
       toast("クローゼットに追加");
       onDone();
-    } catch {
-      toast("追加できません");
+    } catch (e) {
+      toast(isStorageFull(e) ? STORAGE_FULL_LABEL : "追加できません");
       setSaving(false);
     }
   };
@@ -105,8 +105,8 @@ export function CheckResult({
       await addWant.mutateAsync({ kind: "check", image: candidate.blob, tags });
       toast("気になるリストに追加");
       onDone();
-    } catch {
-      toast("追加できません");
+    } catch (e) {
+      toast(isStorageFull(e) ? STORAGE_FULL_LABEL : "追加できません");
     }
   };
 

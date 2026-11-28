@@ -10,6 +10,10 @@ export class ApiError extends Error {
   }
 }
 
+/** 全体の写真の保存容量が上限に達した（R2 の無料枠を守るため。ADR 0002） */
+export const isStorageFull = (e: unknown) => e instanceof ApiError && e.status === 507;
+export const STORAGE_FULL_LABEL = "保存容量の上限です";
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { credentials: "same-origin", ...init });
   if (!res.ok) {

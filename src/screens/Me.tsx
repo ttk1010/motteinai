@@ -1,7 +1,8 @@
-import { Download, LogOut, MapPin, Trash2 } from "lucide-react";
+import { Download, FileText, LogOut, MapPin, QrCode, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { Button, Chip, Glass } from "../components/Glass";
+import { InviteSheet } from "../components/Invite";
 import { Sheet } from "../components/Sheet";
 import { MeSkeleton } from "../components/Skeleton";
 import { ScreenHeader } from "../components/Strip";
@@ -39,6 +40,7 @@ export function MeScreen() {
   const update = useUpdateMe();
   const { locate, busy } = useLocate();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [invite, setInvite] = useState(false);
   const showSk = useDelayed(me.isLoading);
 
   if (me.isLoading || !me.data) return showSk ? <MeSkeleton /> : null;
@@ -88,6 +90,17 @@ export function MeScreen() {
         </Glass>
 
         <Glass className="overflow-hidden rounded-[28px]">
+          <button
+            type="button"
+            onClick={() => setInvite(true)}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-[15px]"
+            data-testid="invite"
+          >
+            <QrCode size={18} /> 紹介
+          </button>
+        </Glass>
+
+        <Glass className="overflow-hidden rounded-[28px]">
           <a href="/api/export" download className="flex items-center gap-3 px-4 py-3.5 text-[15px]">
             <Download size={18} /> データを書き出す
           </a>
@@ -108,8 +121,13 @@ export function MeScreen() {
             <Trash2 size={18} /> アカウントを削除
           </button>
         </Glass>
+
+        <a href="/privacy" className="flex items-center justify-center gap-1.5 py-2 text-[12px] text-ink-2">
+          <FileText size={13} /> プライバシーポリシー
+        </a>
       </div>
 
+      <AnimatePresence>{invite && <InviteSheet onClose={() => setInvite(false)} />}</AnimatePresence>
       <AnimatePresence>
         {confirmDelete && (
           <Sheet onClose={() => setConfirmDelete(false)} label="アカウントの削除">

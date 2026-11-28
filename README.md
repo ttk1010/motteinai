@@ -68,7 +68,7 @@ Free for personal and small-group use. When a free quota runs out, most features
 |---|---|---|
 | Workers | 100k requests/day | Requests fail |
 | D1 | 5 GB, 5M rows read/day | Queries fail |
-| R2 | 10 GB/month | **Billed** (photos are under 1 MB per item, so roughly 10,000 items fit) |
+| R2 | 10 GB/month | **Billed**, so the app stops saving new photos once all users together reach 9 GB (photos are under 1 MB per item, so roughly 9,000 items fit) |
 | Workers AI | 10k Neurons/day | Auto-tagging stops; you pick tags by hand |
 | Images | 5,000 transformations/month | Saved without background removal |
 
@@ -118,7 +118,8 @@ Stuck? See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 - **Today**: three weather-aware outfits; one always uses an unworn piece. Tap a piece to swap it; tap **これを着る** (Wear this) to log it.
 - **First value at 10 items**: onboarding shows your first outfit count as soon as 10 items are in.
 - **Liquid Glass UI** on a white base, motion throughout, and skeleton loading on every screen. Respects `prefers-reduced-motion`.
-- **Your data**: JSON export and full account deletion (photos included).
+- **Invite**: **自分 → 紹介** (Me → Invite) shows a QR code; whoever scans it can sign in with Google and start right away. The 30-second demo video (with narration) plays in the app and on the sign-in screen.
+- **Your data**: JSON export and full account deletion (photos included). What the app stores is listed in the [privacy policy](public/privacy.html) (served at `/privacy`, in Japanese).
 
 ## How it works
 
@@ -180,4 +181,4 @@ Small, issue-driven changes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Narration in the [demo video](docs/assets/demo.mp4): **VOICEVOX:No.7** (style: ノーマル), generated with [VOICEVOX](https://voicevox.hiroshiba.jp/).
 
-> The demo video (`docs/assets/demo.mp4`) is **not** covered by the MIT license. Its narration was generated with the No.7 voice library for non-commercial use and remains subject to the [No.7 terms](https://voiceseven.com/#j0200) and the [VOICEVOX voice model terms](https://github.com/VOICEVOX/voicevox_vvm/blob/main/README.md). Commercial use of the audio requires prior confirmation from the No.7 production committee.
+> The demo video (`docs/assets/demo.mp4`, and the in-app copy `public/video/demo.mp4`) is **not** covered by the MIT license. Its narration was generated with the No.7 voice library for non-commercial use and remains subject to the [No.7 terms](https://voiceseven.com/#j0200) and the [VOICEVOX voice model terms](https://github.com/VOICEVOX/voicevox_vvm/blob/main/README.md). Commercial use of the audio requires prior confirmation from the No.7 production committee.

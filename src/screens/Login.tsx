@@ -1,5 +1,8 @@
-import { motion } from "motion/react";
+import { Play } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { Button } from "../components/Glass";
+import { VideoSheet } from "../components/Invite";
 import { Logo } from "../components/Logo";
 import { useAuthConfig } from "../lib/api";
 
@@ -29,8 +32,9 @@ function GoogleMark() {
 export function LoginScreen() {
   const cfg = useAuthConfig();
   const failed = new URLSearchParams(location.search).get("login") === "failed";
+  const [video, setVideo] = useState(false);
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-8">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center px-8">
       <motion.div
         initial={{ scale: 0.7, opacity: 0, rotate: -8 }}
         animate={{ scale: 1, opacity: 1, rotate: 0 }}
@@ -73,8 +77,20 @@ export function LoginScreen() {
             開発用ログイン
           </Button>
         )}
+        <Button
+          variant="plain"
+          className="h-11 w-full text-[13px] text-ink-2"
+          onClick={() => setVideo(true)}
+          data-testid="login-video"
+        >
+          <Play size={15} /> 紹介動画
+        </Button>
         {failed && <div className="text-center text-[13px] text-skip">ログインできませんでした</div>}
       </motion.div>
+      <a href="/privacy" className="absolute bottom-[calc(var(--safe-bottom)+20px)] text-[12px] text-ink-2">
+        プライバシーポリシー
+      </a>
+      <AnimatePresence>{video && <VideoSheet onClose={() => setVideo(false)} />}</AnimatePresence>
     </div>
   );
 }
