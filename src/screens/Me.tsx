@@ -1,6 +1,7 @@
-import { Download, FileText, LogOut, MapPin, QrCode, Trash2 } from "lucide-react";
+import { Download, FileText, Inbox, LogOut, MapPin, MessageSquare, QrCode, Trash2 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
+import { FeedbackInbox, FeedbackSheet } from "../components/Feedback";
 import { Button, Chip, Glass } from "../components/Glass";
 import { InviteSheet } from "../components/Invite";
 import { Sheet } from "../components/Sheet";
@@ -41,6 +42,8 @@ export function MeScreen() {
   const { locate, busy } = useLocate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [invite, setInvite] = useState(false);
+  const [feedback, setFeedback] = useState(false);
+  const [inbox, setInbox] = useState(false);
   const showSk = useDelayed(me.isLoading);
 
   if (me.isLoading || !me.data) return showSk ? <MeSkeleton /> : null;
@@ -98,6 +101,33 @@ export function MeScreen() {
           >
             <QrCode size={18} /> 紹介
           </button>
+          <div className="mx-4 h-px bg-ink/5" />
+          <button
+            type="button"
+            onClick={() => setFeedback(true)}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-[15px]"
+            data-testid="feedback"
+          >
+            <MessageSquare size={18} /> フィードバック
+          </button>
+          {u.isOwner && (
+            <>
+              <div className="mx-4 h-px bg-ink/5" />
+              <button
+                type="button"
+                onClick={() => setInbox(true)}
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-[15px]"
+                data-testid="feedback-inbox-open"
+              >
+                <Inbox size={18} /> 届いたフィードバック
+                {!!u.unreadFeedback && (
+                  <span className="num ml-auto rounded-full bg-[var(--color-buy)] px-2 py-0.5 text-[12px] font-semibold text-white">
+                    {u.unreadFeedback}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
         </Glass>
 
         <Glass className="overflow-hidden rounded-[28px]">
@@ -128,6 +158,8 @@ export function MeScreen() {
       </div>
 
       <AnimatePresence>{invite && <InviteSheet onClose={() => setInvite(false)} />}</AnimatePresence>
+      <AnimatePresence>{feedback && <FeedbackSheet onClose={() => setFeedback(false)} />}</AnimatePresence>
+      <AnimatePresence>{inbox && <FeedbackInbox onClose={() => setInbox(false)} />}</AnimatePresence>
       <AnimatePresence>
         {confirmDelete && (
           <Sheet onClose={() => setConfirmDelete(false)} label="アカウントの削除">

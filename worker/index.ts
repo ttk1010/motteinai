@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { clampTags, type Gender, type Item, type ItemTags, isItemTags, type User } from "../src/shared/types";
 import { tagImage } from "./ai";
 import { type AuthVars, authRoutes, requireAuth } from "./auth";
+import { parseProduct } from "./product";
 
 type App = { Bindings: Env } & AuthVars;
 const app = new Hono<App>();
@@ -42,6 +43,8 @@ interface ItemRow {
   seasons: string;
   brand: string | null;
   price: number | null;
+  name: string | null;
+  source_url: string | null;
   wear_count: number;
   last_worn_at: string | null;
   created_at: string;
@@ -63,6 +66,8 @@ function toItem(r: ItemRow): Item {
     seasons: JSON.parse(r.seasons),
     brand: r.brand,
     price: r.price,
+    name: r.name,
+    sourceUrl: r.source_url,
     wearCount: r.wear_count,
     lastWornAt: r.last_worn_at,
     createdAt: r.created_at,
@@ -110,7 +115,25 @@ async function readImage(c: { req: { parseBody: () => Promise<Record<string, unk
       if (isItemTags(t)) tags = clampTags(t);
     } catch {}
   }
-  return { bytes, mime: file.type, color, tags };
+  const text = (k: string, max: number) => {
+    const v = body[k];
+    return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  };
+  const priceNum = Number(text("price", 12));
+  let sourceUrl = text("source_url", 500);
+  if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) sourceUrl = null;
+  return {
+    bytes,
+    mime: file.type,
+    color,
+    tags,
+    // 商品ページから取り込んだ情報（URL で登録したときだけ届く）
+    name: text("name", 120),
+    brand: text("brand", 60),
+    price: Number.isFinite(priceNum) && priceNum > 0 && priceNum < 10_000_000 ? Math.round(priceNum) : null,
+    sourceUrl,
+    hint: text("hint", 200),
+  };
 }
 
 async function processItem(
@@ -121,10 +144,11 @@ async function processItem(
   mime: string,
   color: string | null,
   given: ItemTags | null,
+  hint: string | null,
 ) {
   const [cutout, tags] = await Promise.all([
     removeBackground(env, bytes),
-    given ? Promise.resolve(given) : tagImage(env, bytes, mime, color),
+    given ? Promise.resolve(given) : tagImage(env, bytes, mime, color, hint),
   ]);
   let cutoutKey: string | null = null;
   if (cutout && !(await storageFull(env.DB, cutout.byteLength))) {
@@ -167,7 +191,11 @@ api.get("/me", async (c) => {
     .bind(c.get("userId"))
     .first<User>();
   if (!r) return c.json({ error: "unauthorized" }, 401);
-  return c.json(r);
+  if (!isOwnerEmail(c.env, r.email)) return c.json(r);
+  const unread = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE read = 0").first<{
+    n: number;
+  }>();
+  return c.json({ ...r, isOwner: true, unreadFeedback: unread?.n ?? 0 });
 });
 
 api.patch("/me", async (c) => {
@@ -207,7 +235,7 @@ api.delete("/me", async (c) => {
     cursor = list.truncated ? list.cursor : undefined;
   } while (cursor);
   await c.env.DB.batch(
-    ["wear_logs", "wants", "items", "sessions"]
+    ["feedback", "wear_logs", "wants", "items", "sessions"]
       .map((t) => c.env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
       .concat(c.env.DB.prepare("DELETE FROM users WHERE id = ?").bind(uid)),
   );
@@ -252,13 +280,24 @@ api.post("/items", async (c) => {
   const imageKey = `${uid}/${id}/original.${ext}`;
   await c.env.BUCKET.put(imageKey, img.bytes, { httpMetadata: { contentType: img.mime } });
   await c.env.DB.prepare(
-    "INSERT INTO items (id, user_id, status, image_key, color, bytes) VALUES (?, ?, 'processing', ?, ?, ?)",
+    `INSERT INTO items (id, user_id, status, image_key, color, bytes, name, brand, price, source_url)
+     VALUES (?, ?, 'processing', ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(id, uid, imageKey, img.color ?? "#9A9A9A", img.bytes.byteLength)
+    .bind(
+      id,
+      uid,
+      imageKey,
+      img.color ?? "#9A9A9A",
+      img.bytes.byteLength,
+      img.name,
+      img.brand,
+      img.price,
+      img.sourceUrl,
+    )
     .run();
   // 重い処理は応答のあとに進める。ユーザーはすぐ次を撮れる
   c.executionCtx.waitUntil(
-    processItem(c.env, uid, id, img.bytes, img.mime, img.color, img.tags).catch(async (e) => {
+    processItem(c.env, uid, id, img.bytes, img.mime, img.color, img.tags, img.hint).catch(async (e) => {
       console.error("processItem failed", e);
       await c.env.DB.prepare("UPDATE items SET status = 'review' WHERE id = ? AND user_id = ?")
         .bind(id, uid)
@@ -318,7 +357,7 @@ api.delete("/items/:id", async (c) => {
 api.post("/analyze", async (c) => {
   const img = await readImage(c);
   if ("error" in img) return c.json({ error: img.error }, 400);
-  const tags = await tagImage(c.env, img.bytes, img.mime, img.color);
+  const tags = await tagImage(c.env, img.bytes, img.mime, img.color, img.hint);
   if (!tags) return c.json({ error: "analyze failed" }, 502);
   return c.json(tags);
 });
@@ -340,25 +379,30 @@ api.post("/import-url", async (c) => {
   try {
     let res = await fetch(target.toString(), fetchOpts);
     let type = res.headers.get("content-type") ?? "";
+    let product: Omit<ReturnType<typeof parseProduct>, "image"> = {
+      name: null,
+      brand: null,
+      price: null,
+      color: null,
+    };
     if (!type.startsWith("image/")) {
-      const html = (await res.text()).slice(0, 1_000_000);
-      const m =
-        html.match(
-          /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i,
-        ) ??
-        html.match(
-          /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i,
-        );
-      if (!m) return c.json({ error: "no image" }, 422);
-      const imgUrl = new URL(m[1].replace(/&amp;/g, "&"), target);
-      if (!["http:", "https:"].includes(imgUrl.protocol)) return c.json({ error: "no image" }, 422);
-      res = await fetch(imgUrl.toString(), fetchOpts);
+      const html = (await res.text()).slice(0, 2_000_000);
+      const { image, ...rest } = parseProduct(html, new URL(res.url || target.toString()));
+      product = rest;
+      if (!image) return c.json({ error: "no image" }, 422);
+      res = await fetch(image, fetchOpts);
       type = res.headers.get("content-type") ?? "";
     }
     if (!res.ok || !type.startsWith("image/")) return c.json({ error: "no image" }, 422);
     const buf = await res.arrayBuffer();
     if (buf.byteLength > MAX_IMAGE * 2) return c.json({ error: "image too large" }, 413);
-    return new Response(buf, { headers: { "content-type": type } });
+    return new Response(buf, {
+      headers: {
+        "content-type": type,
+        // 商品名・ブランド・価格・色。ヘッダーは ASCII だけなのでエンコードして渡す
+        "x-product": encodeURIComponent(JSON.stringify({ ...product, sourceUrl: target.toString() })),
+      },
+    });
   } catch {
     return c.json({ error: "fetch failed" }, 502);
   }
@@ -487,6 +531,91 @@ api.delete("/wants/:id", async (c) => {
   if (!w) return c.notFound();
   await c.env.DB.prepare("DELETE FROM wants WHERE id = ? AND user_id = ?").bind(c.req.param("id"), uid).run();
   if (w.image_key) await c.env.BUCKET.delete(w.image_key);
+  return c.json({ ok: true });
+});
+
+/* ───────── フィードバック ───────── */
+
+const FEEDBACK_MAX = 2000;
+const FEEDBACK_PER_DAY = 10;
+
+function isOwnerEmail(env: Env, email: string | null | undefined) {
+  const owner = env.OWNER_EMAIL?.trim().toLowerCase();
+  return !!owner && !!email && email.toLowerCase() === owner;
+}
+
+async function requireOwner(c: { env: Env; get: (k: "userId") => string }) {
+  const u = await c.env.DB.prepare("SELECT email FROM users WHERE id = ?")
+    .bind(c.get("userId"))
+    .first<{ email: string }>();
+  return isOwnerEmail(c.env, u?.email);
+}
+
+api.post("/feedback", async (c) => {
+  const uid = c.get("userId");
+  const b = await c.req
+    .json<{ body?: unknown; context?: unknown }>()
+    .catch(() => ({}) as { body?: unknown; context?: unknown });
+  const body = typeof b.body === "string" ? b.body.trim().slice(0, FEEDBACK_MAX) : "";
+  if (!body) return c.json({ error: "empty" }, 400);
+  const since = new Date(Date.now() - 86400_000).toISOString();
+  const recent = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM feedback WHERE user_id = ? AND created_at >= ?",
+  )
+    .bind(uid, since)
+    .first<{ n: number }>();
+  if ((recent?.n ?? 0) >= FEEDBACK_PER_DAY) return c.json({ error: "too many" }, 429);
+  // 端末とアプリの状態（不具合を再現するため）。本文と一緒に運営者だけが読む
+  const context = [
+    typeof b.context === "string" ? b.context.slice(0, 200) : "",
+    c.req.header("user-agent") ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 500);
+  await c.env.DB.prepare("INSERT INTO feedback (id, user_id, body, context) VALUES (?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), uid, body, context || null)
+    .run();
+  return c.json({ ok: true }, 201);
+});
+
+/** 運営者だけ：届いたフィードバック（新しい順、最大200件） */
+api.get("/feedback", async (c) => {
+  if (!(await requireOwner(c))) return c.notFound();
+  const r = await c.env.DB.prepare(
+    `SELECT f.id, f.body, f.context, f.read, f.created_at, u.name AS user_name, u.email AS user_email
+     FROM feedback f JOIN users u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 200`,
+  ).all<{
+    id: string;
+    body: string;
+    context: string | null;
+    read: number;
+    created_at: string;
+    user_name: string;
+    user_email: string;
+  }>();
+  return c.json(
+    r.results.map((f) => ({
+      id: f.id,
+      body: f.body,
+      context: f.context,
+      read: !!f.read,
+      createdAt: f.created_at,
+      userName: f.user_name,
+      userEmail: f.user_email,
+    })),
+  );
+});
+
+api.post("/feedback/read", async (c) => {
+  if (!(await requireOwner(c))) return c.notFound();
+  await c.env.DB.prepare("UPDATE feedback SET read = 1 WHERE read = 0").run();
+  return c.json({ ok: true });
+});
+
+api.delete("/feedback/:id", async (c) => {
+  if (!(await requireOwner(c))) return c.notFound();
+  await c.env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(c.req.param("id")).run();
   return c.json({ ok: true });
 });
 

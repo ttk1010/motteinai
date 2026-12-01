@@ -112,6 +112,10 @@ export interface Item extends ItemTags {
   createdAt: string;
   brand: string | null;
   price: number | null;
+  /** 商品ページの商品名（URL で登録したときだけ） */
+  name?: string | null;
+  /** 取り込んだ商品ページの URL */
+  sourceUrl?: string | null;
 }
 
 export interface User {
@@ -123,6 +127,29 @@ export interface User {
   lat: number | null;
   lon: number | null;
   place: string | null;
+  /** 運営者（OWNER_EMAIL）のときだけ true。届いたフィードバックを読める */
+  isOwner?: boolean;
+  /** 運営者向け：未読のフィードバック数 */
+  unreadFeedback?: number;
+}
+
+/** URL で取り込んだ商品の情報 */
+export interface ProductMeta {
+  name: string | null;
+  brand: string | null;
+  price: number | null;
+  color: string | null;
+  sourceUrl: string | null;
+}
+
+export interface Feedback {
+  id: string;
+  body: string;
+  context: string | null;
+  read: boolean;
+  createdAt: string;
+  userName: string;
+  userEmail: string;
 }
 
 export interface WearLog {

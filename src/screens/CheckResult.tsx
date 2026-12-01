@@ -57,7 +57,7 @@ export function CheckResult({
     if (tags) return;
     let alive = true;
     setFailed(false);
-    analyzeImage(candidate.blob, candidate.color)
+    analyzeImage(candidate.blob, candidate.color, candidate.product)
       .then((t) => alive && setTags(t))
       .catch(() => alive && setFailed(true));
     return () => {
@@ -78,19 +78,19 @@ export function CheckResult({
             wearCount: 0,
             lastWornAt: null,
             createdAt: "",
-            brand: null,
-            price: null,
+            brand: candidate.product?.brand ?? null,
+            price: candidate.product?.price ?? null,
             localUrl: candidate.previewUrl,
           } as Item)
         : null,
-    [tags, candidate.previewUrl],
+    [tags, candidate.previewUrl, candidate.product],
   );
 
   const bought = async () => {
     if (!tags) return;
     setSaving(true);
     try {
-      await uploadItem(candidate.blob, candidate.color, tags);
+      await uploadItem(candidate.blob, candidate.color, tags, candidate.product);
       toast("クローゼットに追加");
       onDone();
     } catch (e) {
@@ -160,6 +160,16 @@ export function CheckResult({
                 {subLabel(tags.category, tags.subcategory)}
               </button>
             )}
+            {(candidate.product?.brand || candidate.product?.price) && (
+              <div className="num mt-1 truncate text-[12px] text-ink-2" data-testid="cand-product">
+                {[
+                  candidate.product.brand,
+                  candidate.product.price ? `¥${candidate.product.price.toLocaleString()}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            )}
           </div>
         </div>
 
@@ -203,7 +213,7 @@ export function CheckResult({
               <Sk className="h-11 w-36" />
             )}
           </div>
-          <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-5">
+          <div className="no-scrollbar mt-3 flex gap-2.5 hscroll px-5">
             {result && candItem
               ? result.examples.map((ex, i) => (
                   <motion.div

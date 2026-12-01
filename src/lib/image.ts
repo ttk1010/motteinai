@@ -1,9 +1,12 @@
 import { rgbToHex, rgbToLab } from "../shared/color";
+import type { ProductMeta } from "../shared/types";
 
 export interface Prepared {
   blob: Blob;
   color: string;
   previewUrl: string;
+  /** URL で取り込んだときの商品の情報 */
+  product?: ProductMeta | null;
 }
 
 const MAX_SIDE = 1280;

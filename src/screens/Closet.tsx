@@ -99,7 +99,7 @@ export function ClosetScreen() {
         )}
       </AnimatePresence>
 
-      <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto px-4">
+      <div className="no-scrollbar mb-2 flex gap-1.5 hscroll px-4 py-1">
         {(["all", ...CATEGORIES, "unworn"] as Filter[]).map((f) => {
           const n = counts(f);
           if (f !== "all" && f !== "unworn" && !n) return null;

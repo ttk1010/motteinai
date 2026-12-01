@@ -40,6 +40,28 @@ body {
 
 body {
   font-family: var(--font-sans);
+  /* 誤操作を防ぐため、画面の文字は選択させない。長押しのメニュー（画像の保存など）も出さない */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 入力欄と、コピーしたい文字（.selectable）だけは選択できる */
+input,
+textarea,
+[contenteditable],
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* 横にだけ動く一列（チップや服の列）。縦方向にははみ出しても動かさない */
+.hscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 button {

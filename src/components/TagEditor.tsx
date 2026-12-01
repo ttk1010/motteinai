@@ -18,7 +18,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="py-2">
       <div className="mb-1.5 px-5 text-[11px] font-medium text-ink-2">{label}</div>
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-5">{children}</div>
+      <div className="no-scrollbar flex gap-1.5 hscroll px-5 py-1">{children}</div>
     </div>
   );
 }

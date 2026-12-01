@@ -212,15 +212,18 @@ Motteinai が Google から受け取るのはメールアドレス・名前・�
 
 ## 4. GitHub（2回目）
 
-1. 手順 2-1 と同じ画面で、さらに2つ登録する
+1. 手順 2-1 と同じ画面で、さらに3つ登録する
 
 | Name | Secret |
 |---|---|
 | `GOOGLE_CLIENT_ID` | 手順 3-4 のクライアントID |
 | `GOOGLE_CLIENT_SECRET` | 手順 3-4 のクライアントシークレット |
+| `OWNER_EMAIL` | 自分（運営者）がログインに使う Gmail。この人にだけ「自分 → 届いたフィードバック」が出る |
 
 2. **Actions** タブ → 最新の「CI / Deploy」→ **Re-run all jobs**（または何かを `main` に push）
-3. ログの「Sync Worker secrets」に `2 secrets successfully created` が出れば完了
+3. ログの「Sync Worker secrets」に `secrets successfully created` が出れば完了
+
+> `OWNER_EMAIL` は秘密の値ではありませんが、公開リポジトリにメールアドレスを書かないため Secrets に置きます。未登録でもアプリは動き、フィードバックは保存されます（読む画面が出ないだけです）。
 
 > Google の値は Cloudflare のダッシュボードに直接登録しなくて大丈夫です。公開のたびに GitHub の Secrets から Worker へ自動で反映されます。**値を変えるときは GitHub 側だけ**を更新してください。
 

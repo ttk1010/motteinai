@@ -40,7 +40,7 @@ export function ItemStrip({
 }) {
   const nav = useNav();
   return (
-    <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-1">
+    <div className="no-scrollbar flex gap-2 hscroll px-5 pb-1">
       {items.map((it, idx) => (
         <motion.button
           key={it.id}

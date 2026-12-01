@@ -82,6 +82,8 @@ export async function tagImage(
   bytes: Uint8Array,
   mime: string,
   measuredColor: string | null,
+  /** 商品ページの商品名と色名。カテゴリの判定を助ける（URL で取り込んだときだけ） */
+  hint: string | null = null,
 ): Promise<ItemTags | null> {
   if (env.MOCK_AI === "1") return mockTags(bytes, measuredColor);
   try {
@@ -93,7 +95,12 @@ export async function tagImage(
           {
             role: "user",
             content: [
-              { type: "text", text: "Catalogue this item." },
+              {
+                type: "text",
+                text: hint
+                  ? `Catalogue this item. The shop lists it as: ${JSON.stringify(hint)}`
+                  : "Catalogue this item.",
+              },
               { type: "image_url", image_url: { url: `data:${mime};base64,${toBase64(bytes)}` } },
             ],
           },

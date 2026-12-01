@@ -1,5 +1,15 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Gender, Item, ItemTags, User, Want, WearLog, Weather } from "../shared/types";
+import type {
+  Feedback,
+  Gender,
+  Item,
+  ItemTags,
+  ProductMeta,
+  User,
+  Want,
+  WearLog,
+  Weather,
+} from "../shared/types";
 
 export class ApiError extends Error {
   constructor(
@@ -100,16 +110,33 @@ export function useWants() {
 
 /* ───────── 書き込み ───────── */
 
-function form(image: Blob, color: string | null, tags?: ItemTags) {
+/** AI に渡す手がかり：商品名と色名 */
+export const productHint = (p?: ProductMeta | null) =>
+  p ? [p.name, p.color].filter(Boolean).join(" / ") || null : null;
+
+function form(image: Blob, color: string | null, tags?: ItemTags, product?: ProductMeta | null) {
   const fd = new FormData();
   fd.set("image", image, "photo.jpg");
   if (color) fd.set("color", color);
   if (tags) fd.set("tags", JSON.stringify(tags));
+  if (product) {
+    if (product.name) fd.set("name", product.name);
+    if (product.brand) fd.set("brand", product.brand);
+    if (product.price) fd.set("price", String(product.price));
+    if (product.sourceUrl) fd.set("source_url", product.sourceUrl);
+    const hint = productHint(product);
+    if (hint) fd.set("hint", hint);
+  }
   return fd;
 }
 
-export async function uploadItem(image: Blob, color: string | null, tags?: ItemTags) {
-  const item = await req<Item>("/api/items", { method: "POST", body: form(image, color, tags) });
+export async function uploadItem(
+  image: Blob,
+  color: string | null,
+  tags?: ItemTags,
+  product?: ProductMeta | null,
+) {
+  const item = await req<Item>("/api/items", { method: "POST", body: form(image, color, tags, product) });
   queryClient.setQueryData<Item[]>(["items"], (old) => [
     item,
     ...(old ?? []).filter((i) => i.id !== item.id),
@@ -117,14 +144,47 @@ export async function uploadItem(image: Blob, color: string | null, tags?: ItemT
   return item;
 }
 
-export function analyzeImage(image: Blob, color: string | null) {
-  return req<ItemTags>("/api/analyze", { method: "POST", body: form(image, color) });
+export function analyzeImage(image: Blob, color: string | null, product?: ProductMeta | null) {
+  const fd = form(image, color);
+  const hint = productHint(product);
+  if (hint) fd.set("hint", hint);
+  return req<ItemTags>("/api/analyze", { method: "POST", body: fd });
 }
 
-export async function importUrl(url: string): Promise<Blob> {
+/** 商品ページの URL から、画像と商品の情報（商品名・ブランド・価格・色）を取ってくる */
+export async function importUrl(url: string): Promise<{ blob: Blob; product: ProductMeta | null }> {
   const res = await fetch("/api/import-url", json("POST", { url }));
   if (!res.ok) throw new ApiError(res.status, "import failed");
-  return res.blob();
+  let product: ProductMeta | null = null;
+  try {
+    const raw = res.headers.get("x-product");
+    if (raw) product = JSON.parse(decodeURIComponent(raw)) as ProductMeta;
+  } catch {}
+  return { blob: await res.blob(), product };
+}
+
+/* ───────── フィードバック ───────── */
+
+export function sendFeedback(body: string, context: string) {
+  return req("/api/feedback", json("POST", { body, context }));
+}
+
+export function useFeedbackInbox(enabled: boolean) {
+  return useQuery({
+    queryKey: ["feedback"],
+    queryFn: () => req<Feedback[]>("/api/feedback"),
+    enabled,
+  });
+}
+
+export async function markFeedbackRead() {
+  await req("/api/feedback/read", { method: "POST" });
+  queryClient.setQueryData<User | null>(["me"], (u) => (u ? { ...u, unreadFeedback: 0 } : u));
+}
+
+export async function deleteFeedback(id: string) {
+  queryClient.setQueryData<Feedback[]>(["feedback"], (old) => old?.filter((f) => f.id !== id));
+  await req(`/api/feedback/${id}`, { method: "DELETE" });
 }
 
 export function useUpdateMe() {

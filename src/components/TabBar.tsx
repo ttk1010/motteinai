@@ -1,6 +1,7 @@
 import { Home, type LucideIcon, Plus, Shirt, ShoppingBag, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import { useRef } from "react";
+import { useMe } from "../lib/api";
 import { vibrate } from "../lib/image";
 import { type Tab, useNav } from "../lib/nav";
 
@@ -13,7 +14,10 @@ const ITEMS: { tab: Tab; icon: LucideIcon; label: string }[] = [
 
 function TabButton({ tab, icon: Icon, label }: (typeof ITEMS)[number]) {
   const nav = useNav();
+  const me = useMe();
   const active = nav.tab === tab;
+  // 運営者に未読のフィードバックがあれば「自分」に印を付ける
+  const dot = tab === "me" && !!me.data?.unreadFeedback;
   return (
     <button
       type="button"
@@ -34,6 +38,12 @@ function TabButton({ tab, icon: Icon, label }: (typeof ITEMS)[number]) {
         className="relative"
       >
         <Icon size={21} strokeWidth={active ? 2.2 : 1.7} className={active ? "text-ink" : "text-ink-2"} />
+        {dot && (
+          <span
+            className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[var(--color-buy)]"
+            data-testid="tab-dot"
+          />
+        )}
       </motion.span>
       <span className={`relative text-[10px] ${active ? "font-semibold text-ink" : "text-ink-2"}`}>
         {label}

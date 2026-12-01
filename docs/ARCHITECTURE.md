@@ -86,6 +86,9 @@ AIや切り抜きが失敗しても、アイテムは「確認待ち」に入り
 | `items` | 服1着ごとのタグ・画像のキー・着た回数 |
 | `wear_logs` | 着た記録（日付とアイテムIDの配列） |
 | `wants` | 気になるリスト（撮った写真）と買い物リスト（見本） |
+| `feedback` | アプリ内から送られたフィードバック。`OWNER_EMAIL` と同じメールでログインした人だけが `/api/feedback` で読める。1人1日10件まで |
+
+商品ページの URL から登録すると、`worker/product.ts` が HTML から画像・商品名・ブランド・価格（日本円のときだけ）・色を取り出します（JSON-LD の Product → `og:`・`product:` の meta → microdata の順）。画像と一緒に `x-product` ヘッダーで画面に返し、登録時に `items.name`・`brand`・`price`・`source_url` に保存します。商品名と色名はタグ付けの手がかりとして AI に渡します。
 
 画像は R2 に `<ユーザーID>/<アイテムID>/original.jpg` と `cutout.png` で保存し、`/api/images/*` でログイン中の本人にだけ返します。
 
@@ -107,5 +110,6 @@ R2 は無料枠（月10GB）を超えると課金されるので、保存した�
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | GitHub Secrets | 公開にだけ使う |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | GitHub Secrets | 公開のたびに `wrangler secret bulk` で反映 |
+| `OWNER_EMAIL`（秘密ではないが公開リポジトリに書かない） | GitHub Secrets | 同上。未登録なら反映しない |
 
 秘密の値は GitHub だけで管理します（[ADR 0004](adr/0004-secrets-in-github.md)）。

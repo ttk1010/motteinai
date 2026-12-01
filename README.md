@@ -110,7 +110,7 @@ Stuck? See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Features
 
-- **3-second capture**: the camera opens on the first tap and you shoot item after item; uploads continue in the background. Also imports from photos (up to 50), product-page URLs, and the share sheet.
+- **3-second capture**: the camera opens on the first tap and you shoot item after item; uploads continue in the background. Also imports from photos (up to 50), product-page URLs, and the share sheet. A product URL also brings in the product name, brand, price and color from the page, and the name helps the AI pick the right category.
 - **AI does the typing**: background removal (Cloudflare Images) and tags (category, color, pattern, formality, warmth, season, fit) via Workers AI. Unreviewed items still count toward suggestions.
 - **Swipe review**: confirm AI tags by swiping right; tap a tag to fix it in place.
 - **Pre-purchase check**: long-press **＋** (or use the home-screen shortcut) for an instant Buy / Hold / Skip.
@@ -119,6 +119,7 @@ Stuck? See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 - **First value at 10 items**: onboarding shows your first outfit count as soon as 10 items are in.
 - **Liquid Glass UI** on a white base, motion throughout, and skeleton loading on every screen. Respects `prefers-reduced-motion`.
 - **Invite**: **自分 → 紹介** (Me → Invite) shows a QR code; whoever scans it can sign in with Google and start right away. The 30-second demo video (with narration) plays in the app and on the sign-in screen.
+- **Feedback**: send it from **自分 → フィードバック** (Me → Feedback). It lands in the owner's (`OWNER_EMAIL`) **届いたフィードバック** (Feedback inbox), with a dot on the tab while anything is unread.
 - **Your data**: JSON export and full account deletion (photos included). What the app stores is listed in the [privacy policy](public/privacy.html) (served at `/privacy`, in Japanese).
 
 ## How it works

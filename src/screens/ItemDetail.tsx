@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, PencilLine, Trash2 } from "lucide-react";
+import { ChevronLeft, ExternalLink, PencilLine, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { CountUp } from "../components/CountUp";
@@ -112,7 +112,11 @@ export function ItemDetail({ id }: { id: string }) {
           transition={{ delay: 0.12, type: "spring", stiffness: 300, damping: 30 }}
         >
           <div className="px-5 pt-5">
-            <div className="text-[13px] text-ink-2">{colorName(item.color)}</div>
+            <div className="num text-[13px] text-ink-2">
+              {[colorName(item.color), item.brand, item.price ? `¥${item.price.toLocaleString()}` : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
             <div className="flex items-center justify-between">
               <h2 className="text-[22px] font-bold">{subLabel(item.category, item.subcategory)}</h2>
               <Button
@@ -123,6 +127,21 @@ export function ItemDetail({ id }: { id: string }) {
                 <PencilLine size={14} /> 編集
               </Button>
             </div>
+            {(item.name || item.sourceUrl) && (
+              <div className="mt-1 flex items-center gap-2 text-[13px] text-ink-2">
+                {item.name && <span className="min-w-0 flex-1 truncate">{item.name}</span>}
+                {item.sourceUrl && (
+                  <a
+                    href={item.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-auto flex shrink-0 items-center gap-1 text-ink"
+                  >
+                    <ExternalLink size={13} /> 商品ページ
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           {editing && (

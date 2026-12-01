@@ -80,7 +80,7 @@ export function CameraScreen({
     setTray((t) => [...t, { id, url: p.previewUrl, state: "uploading" }]);
     setFlying({ id, url: p.previewUrl });
     const run = () =>
-      uploadItem(p.blob, p.color)
+      uploadItem(p.blob, p.color, undefined, p.product)
         .then(() => setTray((t) => t.map((x) => (x.id === id ? { ...x, state: "done" } : x))))
         .catch((e) => {
           if (isStorageFull(e)) toast(STORAGE_FULL_LABEL);
@@ -133,8 +133,8 @@ export function CameraScreen({
     if (!url.trim()) return;
     setBusy(true);
     try {
-      const blob = await importUrl(url.trim());
-      await handle(await prepareImage(blob));
+      const { blob, product } = await importUrl(url.trim());
+      await handle({ ...(await prepareImage(blob)), product });
       setUrl("");
     } catch {
       toast("画像を取得できません");
@@ -183,7 +183,7 @@ export function CameraScreen({
         )}
         {(source !== "shoot" || camError) && (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#1b1d24] to-[#0d0e12]">
-            {source === "photos" || camError ? (
+            {source === "photos" || (source === "shoot" && camError) ? (
               <Button
                 variant="plain"
                 onClick={() => fileRef.current?.click()}

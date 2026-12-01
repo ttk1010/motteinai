@@ -58,11 +58,15 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
         run: |
           if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
             echo "::warning::GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET が未登録のため、Google ログインの設定を飛ばしました（docs/SETUP_GUIDE.md の手順 4）"
             exit 0
           fi
-          node -e 'require("fs").writeFileSync("secrets.json", JSON.stringify({GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET}))'
+          if [ -z "$OWNER_EMAIL" ]; then
+            echo "::warning::OWNER_EMAIL が未登録のため、届いたフィードバックを読む人がいません（docs/SETUP_GUIDE.md の手順 4）"
+          fi
+          node -e 'const e=process.env; const s={GOOGLE_CLIENT_ID: e.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: e.GOOGLE_CLIENT_SECRET}; if (e.OWNER_EMAIL) s.OWNER_EMAIL=e.OWNER_EMAIL; require("fs").writeFileSync("secrets.json", JSON.stringify(s))'
           npx wrangler secret bulk secrets.json
           rm -f secrets.json
